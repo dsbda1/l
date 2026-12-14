@@ -1,0 +1,66 @@
+PRACTICAL 1: FIBONACCI NUMBERS (RECURSIVE AND ITERATIVE)
+
+AIM
+Print the first 10 Fibonacci numbers using a recursive function and an iterative loop.
+
+HOW THIS PROGRAM WORKS
+- The sequence starts 0, 1; each later value is the sum of the previous two.
+- `fib_recursive(n)` returns `n` for n <= 1, otherwise calls itself for n-1 and n-2.
+- `fib_non_recursive(n)` repeatedly updates the pair `(a, b)` and prints `a`. In this program it prints the sequence directly and does not return a list.
+- With the current `n = 10`, both sections print 0 1 1 2 3 5 8 13 21 34.
+- Recursive time is O(2^n) for computing one term (exponential); iterative time is O(n) for n printed terms. Iterative extra space is O(1); recursive calls use a stack.
+
+RUN / DEBUG ON UBUNTU
+    cd ~/lp3/DAA
+    python3 "1. Fibonacci Numbers (Recursive and Non-Recursive).py"
+No packages are needed. For debugging, open the folder in VS Code and use a breakpoint, or run `python3 -m pdb "1. Fibonacci Numbers (Recursive and Non-Recursive).py"` (`n` next, `s` step in, `c` continue, `q` quit).
+
+VIVA QUESTIONS
+Q: What is the recurrence relation?
+A: The base values are F(0)=0 and F(1)=1; for n>=2, F(n)=F(n-1)+F(n-2). Each term is therefore determined by the two immediately preceding terms.
+
+Q: What is the base case and why is it needed?
+A: In this implementation, `n <= 1` returns n, covering F(0) and F(1). The base case prevents recursion from continuing indefinitely and anchors the recursive definition with known answers.
+
+Q: Why is the simple recursive version slow?
+A: Computing a term branches into two calls, and many branches ask for the same values again; for example, F(3) is recomputed several times while evaluating F(5). This repeated work gives exponential time, approximately O(2^n), rather than one calculation per term.
+
+Q: How could recursion be made faster?
+A: Memoization stores a result the first time each n is computed, while tabulation fills values from the base cases upward. Either approach reduces the number of additions to O(n); a bottom-up pair-of-values solution also uses O(1) extra space.
+
+Q: What is the difference between this program's two functions?
+A: `fib_recursive(n)` returns one requested sequence term, and the outer loop calls it separately for every displayed term. `fib_non_recursive(n)` advances two variables and prints n terms directly; it does not return a collection.
+
+DEBUGGING CHECKS
+- The functions are intended for non-negative n. Negative input is not validated.
+- If changing the iterative function to return values, collect them in a list; as written, its return value is `None`.
+
+WORKED TRACE
+For n=6, the output terms are 0, 1, 1, 2, 3, 5.
+- The recursive calculation of F(5) expands to F(4)+F(3), and F(4) expands again to F(3)+F(2). This repeats work such as F(3).
+- The iterative function starts with a=0, b=1. Each pass prints a, calculates c=a+b, then shifts a=b and b=c.
+- First three iterative passes: print 0 and update to (1,1); print 1 and update to (1,2); print 1 and update to (2,3).
+- In this file n=10, so each section prints ten terms, ending in 34.
+
+COMPARISON AND IMPROVEMENTS
+- The recursive code mirrors the mathematical definition and is easy to understand, but it does not save intermediate answers.
+- Memoized recursion stores each F(k) once. Bottom-up iteration also computes each term once and avoids recursive call overhead.
+- The iterative loop uses a pair of integers regardless of n, so its auxiliary space is O(1), excluding the output stream.
+- Python integers grow to arbitrary precision, so for very large n the arithmetic cost also grows; the simple O(n) statement counts additions, not bit operations.
+
+MORE VIVA QUESTIONS
+Q: What is overlapping subproblem structure?
+A: Overlapping subproblems occur when separate branches of a recursive computation need the same smaller answer. In Fibonacci, several branches request F(3), F(2), and other terms, which is exactly why caching improves performance.
+
+Q: What is the difference between memoization and tabulation?
+A: Memoization is top-down: start from the requested value, recurse, and cache each answer when found. Tabulation is bottom-up: begin with F(0), F(1), then fill each later value in order, usually avoiding recursion overhead.
+
+Q: What is the first term printed for n=0?
+A: Neither print loop executes because `range(0)` is empty, so the program prints the headings but no sequence values. This is consistent with the loops being defined to print the first n terms, not one term at index n.
+
+Q: Why does the recursive function return a value while the iterative one prints?
+A: The recursive function's purpose is to evaluate and return F(n), allowing callers to combine its result. The iterative function is written as an output routine: it prints each current value and has no explicit `return`, so Python returns `None`.
+
+DEBUGGING CHECKLIST
+- Trace the pair `(a, b)` rather than only `a`; after each iteration it should represent consecutive sequence values.
+- For a recursion trace, start with a small argument such as 4 so the call tree remains readable.

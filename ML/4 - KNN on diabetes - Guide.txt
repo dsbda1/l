@@ -1,0 +1,84 @@
+PRACTICAL 4: KNN CLASSIFICATION ON DIABETES DATA
+
+AIM
+Predict the binary `Outcome` using patient measurements and K-Nearest Neighbors, then report classification metrics.
+
+HOW THIS NOTEBOOK WORKS
+- Loads `diabetes.csv`. For Glucose, BloodPressure, SkinThickness, Insulin, and BMI, it replaces zero entries with that column's median.
+- Separates the measurements (X) from `Outcome` (y), standardizes X, splits into training/test data, and fits KNN with k=5.
+- Reports accuracy, error rate, precision, recall, and a confusion matrix.
+- Standardization is important because KNN compares distances and the input columns have different scales.
+- Note for interpretation: the notebook fits the scaler to all rows before splitting. This allows information from the test set into preprocessing. For a rigorous evaluation, split first and fit the scaler only on training data (ideally via a scikit-learn Pipeline).
+
+RUN / DEBUG ON UBUNTU
+From the repository root:
+    cd ~/lp3/ML
+    python3 -m venv .venv && source .venv/bin/activate
+    python3 -m pip install jupyter ipykernel pandas matplotlib seaborn scikit-learn
+    jupyter notebook
+Open this notebook, select `.venv`, and run all cells. Keep `diabetes.csv` in `ML`. In VS Code, run `code .` here and select `.venv` as the kernel.
+
+To run the script copy from `ML`: `python3 "TXT/4 - KNN on diabetes.txt"`. Debug in VS Code or with `python3 -m pdb "TXT/4 - KNN on diabetes.txt"`.
+
+VIVA QUESTIONS
+Q: What is supervised classification?
+A: A supervised classifier learns a relationship from examples that already have known labels, then predicts a label for an unseen example. In this practical, the known label is `Outcome` (0 or 1), and the predictors are patient measurements.
+
+Q: How does KNN decide a class?
+A: KNN computes distances from the new example to stored training examples, selects the k closest, and uses their labels to vote. With k=5 here, the majority class among five neighbors is predicted; ties and distance weighting can affect behavior in other configurations.
+
+Q: Why standardize the features?
+A: KNN's distance is affected by numeric scale: a feature measured in hundreds can overwhelm one measured in single digits. StandardScaler centers each feature and divides by its training standard deviation, so distance reflects relative deviations rather than raw units.
+
+Q: What do precision and recall mean?
+A: Precision = TP/(TP+FP): among examples predicted as diabetic, how many are actually positive? Recall = TP/(TP+FN): among all truly positive examples, how many did the model detect? Raising one can lower the other depending on the decision rule.
+
+Q: What is accuracy?
+A: Accuracy is (TP+TN) divided by all predictions. If one class dominates, a model can achieve high accuracy by mostly predicting that class while still missing many minority-class cases, so inspect recall and the confusion matrix too.
+
+Q: Why replace zero measurements with the median?
+A: In this dataset, zero in selected physiological columns may represent an unrecorded measurement rather than a plausible reading. The median is less sensitive to extreme values than the mean, but the assumption should be confirmed and ideally imputation should be learned from training data only.
+
+DEBUGGING CHECKS
+- Confirm `Outcome` exists and the five columns used for zero replacement are present.
+- If precision or recall raises a zero-division warning, the test split may contain no predicted or actual positive cases.
+- For leakage-free evaluation, fit preprocessing using training data only.
+
+DETAILED NOTEBOOK WALKTHROUGH
+1. Load the table and inspect its shape, columns, and `Outcome` counts.
+2. In five measurements, zero is treated as a missing-value marker and replaced with that column's median. This is a practical assumption, not a universal rule; validate it against the dataset documentation.
+3. Use all columns except `Outcome` as X. `Outcome` is the label (0 or 1).
+4. StandardScaler transforms each feature to approximately zero mean and unit variance. KNN then compares observations using distance in this scaled feature space.
+5. Split into 80% training and 20% testing, fit k=5 on training rows, predict the held-out rows, and calculate the metrics.
+6. The confusion matrix is indexed by actual and predicted class (check sklearn's label ordering if interpreting individual cells).
+
+METRIC FORMULAS
+- Accuracy = (TP+TN)/(TP+TN+FP+FN).
+- Error rate = 1 - accuracy.
+- Precision for class 1 = TP/(TP+FP); recall for class 1 = TP/(TP+FN).
+- A false negative means a person with Outcome=1 was predicted as 0. A false positive means Outcome=0 was predicted as 1.
+- These metrics describe this test split only; different splits or preprocessing can change them.
+
+IMPORTANT EVALUATION NOTE
+The notebook scales the entire dataset before splitting, so the scaler has seen test-set feature statistics. This is data leakage, even though labels were not used. A stronger workflow is: split raw X and y first; fit the scaler on X_train; transform X_train and X_test; fit KNN on the scaled training data. A `Pipeline([('scaler', StandardScaler()), ('knn', KNeighborsClassifier(n_neighbors=5))])` combined with cross-validation helps keep preprocessing inside each training fold.
+
+MORE VIVA QUESTIONS
+Q: What does k control?
+A: k sets how many nearby training examples contribute to each prediction. Small k makes the decision boundary flexible but sensitive to noise; large k smooths predictions and can favor common classes, so k is normally selected using validation or cross-validation.
+
+Q: What distance is used by default?
+A: Scikit-learn's default Minkowski metric with p=2 is Euclidean distance: the square root of the sum of squared feature differences. The standardization step is important because those differences are combined directly.
+
+Q: What is data leakage?
+A: Leakage occurs when information from held-out test data influences model training, preprocessing, or feature selection. Here the scaler is fitted before the split, so it uses test-feature statistics; the fix is to fit it on training data or put scaling and KNN in a Pipeline.
+
+Q: Why use a confusion matrix?
+A: It shows counts for each actual/predicted class pair, making false positives and false negatives visible. In a health-related task those errors can have different consequences, so a single accuracy score is not enough to judge usefulness.
+
+Q: Does this model diagnose an individual?
+A: No. This notebook is a learning exercise on one dataset and does not establish clinical validity, calibration, fairness, or suitability for patient care. Its output should not be used for diagnosis or treatment decisions.
+
+DEBUGGING CHECKLIST
+- Check that the input CSV has numeric feature values and a binary `Outcome` column.
+- Compare `X_train.shape[0]` and `y_train.shape[0]`; their row counts must match.
+- If changing to a stratified split, use `stratify=y` to preserve the positive/negative ratio when possible.

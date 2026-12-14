@@ -1,0 +1,87 @@
+PRACTICAL 2: EMAIL SPAM DETECTION
+
+AIM
+Classify emails as spam or not spam using numeric word-count features, comparing K-Nearest Neighbors (KNN) and a linear-kernel Support Vector Machine (SVM).
+
+HOW THIS NOTEBOOK WORKS
+- Loads `emails.csv`; removes the email identifier and uses `Prediction` as the label.
+- Splits the rows into 75% training and 25% testing, preserving class proportions with `stratify=y`.
+- Fits KNN with k=5 and a linear SVM. It compares accuracy, classification reports, confusion matrices, and ROC/AUC curves.
+- KNN predicts based on nearby training examples. SVM learns a separating boundary with a large margin.
+- KNN depends on feature distances and can be affected by feature scale. The notebook uses the raw word-count features, so scaling can be considered if feature ranges differ greatly.
+
+RUN / DEBUG ON UBUNTU
+From the repository root:
+    cd ~/lp3/ML
+    python3 -m venv .venv && source .venv/bin/activate
+    python3 -m pip install jupyter ipykernel pandas matplotlib seaborn scikit-learn
+    jupyter notebook
+Open this notebook, select `.venv`, and run all cells. Keep `emails.csv` in `ML`. In VS Code, use `code .` here and select `.venv` as the kernel.
+
+To run the script copy from `ML`: `python3 "TXT/2 - Email Spam Detection.txt"`. Debug in VS Code or with `python3 -m pdb "TXT/2 - Email Spam Detection.txt"`.
+
+VIVA QUESTIONS
+Q: What is KNN?
+A: K-Nearest Neighbors is a supervised, instance-based classifier: it stores training examples and finds the closest ones to a new email under a chosen distance measure. It predicts from their labels, using majority vote in this classifier.
+
+Q: What does k=5 mean here?
+A: The classifier finds the five closest training emails and votes across their labels to predict spam or non-spam. A small k is more sensitive to individual noisy examples; a larger k gives smoother decisions but can blur local patterns.
+
+Q: What is an SVM?
+A: A Support Vector Machine learns a boundary that separates classes while maximizing the margin to nearby training examples. This practical uses a linear kernel, so the boundary is a hyperplane in the word-count feature space; the support vectors are the examples that define that boundary.
+
+Q: Why stratify the split?
+A: Stratification samples each class proportionally into both partitions. This is especially helpful if spam and non-spam counts differ, because the test set then better represents the overall label mix.
+
+Q: What does a confusion matrix show?
+A: It cross-tabulates actual labels against predicted labels, showing true positives, true negatives, false positives, and false negatives. In spam filtering, a false positive means a legitimate email is sent to spam, while a false negative means spam reaches the inbox.
+
+Q: What do ROC and AUC measure?
+A: The ROC curve plots true-positive rate against false-positive rate as the probability threshold changes. AUC summarizes how often a randomly chosen positive receives a higher score than a negative; 1 is ideal and about 0.5 is chance-level, but AUC does not choose the final threshold.
+
+Q: Why scale features for KNN?
+A: KNN measures closeness using feature distances, so a feature with a large numeric range can overwhelm smaller-range features even if it is not more informative. Scaling puts features on comparable ranges; fit the scaler on training data only to avoid leakage.
+
+DEBUGGING CHECKS
+- The CSV needs a `Prediction` column and numeric feature columns. Confirm `X` contains only the intended features.
+- ROC/AUC code expects both classes to be present in the test set; stratification helps when both classes have sufficient examples.
+- `SVC(probability=True)` enables probability estimates but adds training work.
+
+DETAILED NOTEBOOK WALKTHROUGH
+1. Load the table and inspect its row count, column names, and label distribution.
+2. Exclude `Email No.` because it identifies a row rather than describing its email content. Exclude `Prediction` from X because it is the answer the model is learning to predict.
+3. Split X and y together. A stratified split preserves the approximate proportions of the two labels.
+4. Fit both classifiers on the training partition only. Generate predictions for the held-out partition.
+5. Read the confusion matrix and classification report before comparing accuracy. Then compare ROC curves and AUC using the models' estimated positive-class probabilities.
+
+METRICS IN PLAIN LANGUAGE
+- True positive: spam correctly marked spam. False positive: legitimate email incorrectly marked spam.
+- Precision = TP/(TP+FP): when the model flags spam, how often is it right?
+- Recall = TP/(TP+FN): of all spam emails, how many did it catch?
+- Accuracy = (TP+TN)/(TP+TN+FP+FN): overall fraction correct.
+- In spam filtering, false positives can hide legitimate mail, while false negatives let spam through; the preferred trade-off depends on the use case.
+- ROC AUC summarizes how well scores rank positive examples above negative examples across possible thresholds. It does not select a deployment threshold by itself.
+
+MODEL COMPARISON NOTES
+- KNN stores the training examples and uses a distance-based vote at prediction time. Its cost can grow with training-set size and number of features.
+- A linear SVM learns a separating hyperplane. Its `C` setting (default in this code) controls the trade-off between margin size and training errors.
+- The notebook reports a winner by accuracy only. If class costs differ, compare precision/recall, F1, and confusion-matrix errors too.
+- A pipeline with scaling can make KNN more appropriate when word-count feature ranges differ; scaling decisions should be fitted on training data only.
+
+MORE VIVA QUESTIONS
+Q: Why is the email number not a useful feature?
+A: An email number identifies or orders a row but does not describe the message content. Including it can create accidental correlations with collection order that fail on new emails.
+
+Q: What is a false positive in this task?
+A: A false positive is a non-spam email classified as spam. It can hide an important message, so lowering this error may be more important than maximizing overall accuracy in some mail systems.
+
+Q: What is the purpose of `random_state=42`?
+A: It seeds the randomized split so the same dataset and compatible library behavior produce the same train/test assignment. It improves reproducibility but does not make the split inherently more representative or improve model quality.
+
+Q: Why use more than accuracy?
+A: Accuracy weights all examples equally and can look high if a model mostly predicts the majority class. Precision, recall, F1, and the confusion matrix reveal class-specific performance and the kinds of mistakes.
+
+DEBUGGING CHECKLIST
+- Confirm labels are encoded as two classes and inspect `y.value_counts()` before fitting.
+- Check that the selected target is not accidentally left in X; that would be target leakage.
+- When reading the ROC code, confirm the probability column selected corresponds to the positive class label.

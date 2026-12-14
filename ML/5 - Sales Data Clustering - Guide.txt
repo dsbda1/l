@@ -1,0 +1,86 @@
+PRACTICAL 5: SALES DATA CLUSTERING
+
+AIM
+Segment customers using RFM features (Recency, Frequency, Monetary) and K-Means clustering.
+
+HOW THIS NOTEBOOK WORKS
+- Loads `sales_data_sample.csv` and parses `ORDERDATE`.
+- Groups rows by customer to calculate Recency (days since last order relative to one day after the latest order), Frequency (distinct order numbers), and Monetary (total sales).
+- Standardizes the three RFM features so their scales are comparable.
+- Computes K-Means inertia/SSE for k=2 through 7 for an elbow plot. It then uses k=4 as an example, assigns cluster labels, and visualizes the data projected to two dimensions with PCA.
+- Clustering is unsupervised: there are no target labels. Cluster numbers are arbitrary identifiers, not a ranking.
+
+RUN / DEBUG ON UBUNTU
+From the repository root:
+    cd ~/lp3/ML
+    python3 -m venv .venv && source .venv/bin/activate
+    python3 -m pip install jupyter ipykernel pandas numpy matplotlib seaborn scikit-learn
+    jupyter notebook
+Open this notebook, select `.venv`, and run all cells. Keep `sales_data_sample.csv` in `ML`. In VS Code, run `code .` here and select `.venv` as the kernel.
+
+To run the script copy from `ML`: `python3 "TXT/5 - Sales Data Clustering.txt"`. Debug in VS Code or with `python3 -m pdb "TXT/5 - Sales Data Clustering.txt"`.
+
+VIVA QUESTIONS
+Q: What does RFM stand for?
+A: Recency measures how long since a customer's last purchase, Frequency measures how often they ordered, and Monetary measures their total sales value. Together these summarize customer behavior at a customer level for segmentation.
+
+Q: What is clustering?
+A: Clustering is an unsupervised learning task: the data has no provided class label, and the algorithm groups observations using their feature similarity. The resulting groups need interpretation and are not automatically meaningful business segments.
+
+Q: How does K-Means work?
+A: K-Means starts with k centroids, assigns each point to the nearest one, recomputes each centroid as the mean of its assigned points, and repeats. It stops when assignments stabilize or its iteration limit is reached; different initialization can lead to different local solutions.
+
+Q: What is inertia/SSE?
+A: Inertia is the sum of squared Euclidean distances from every sample to its assigned centroid. K-Means minimizes this within-cluster quantity for a chosen k, but inertia generally decreases as k increases, so it cannot by itself determine the best number of clusters.
+
+Q: What is the elbow method?
+A: Fit K-Means for several k values and plot inertia; look for a bend where each extra cluster reduces inertia by much less than before. The bend is subjective and should be combined with segment stability and business usefulness rather than treated as a definitive statistical answer.
+
+Q: Why standardize before K-Means?
+A: K-Means assigns by Euclidean distance, so a feature with a large numeric range can dominate the distance and centroid calculations. Standardization makes Recency, Frequency, and Monetary contribute on more comparable scales.
+
+Q: What does PCA do in this notebook?
+A: PCA finds directions that retain as much variance as possible and projects the three scaled RFM features into two dimensions for plotting. The cluster labels were produced by K-Means in the original three-dimensional scaled space; PCA is only a visualization step here.
+
+DEBUGGING CHECKS
+- If parsing dates or grouping gives empty results, inspect `ORDERDATE`, `CUSTOMERNAME`, `ORDERNUMBER`, and `SALES` in the CSV.
+- K-Means requires at least as many customer rows as clusters. The elbow loop needs at least seven customers.
+- Run from the ML folder so the relative CSV path works. Cluster IDs can differ in meaning across runs; interpret feature averages, not the numeric ID order.
+
+DETAILED RFM CALCULATION
+- `snapshot` is one day after the latest order date in the data. A customer's Recency is the day difference from this snapshot to that customer's most recent order; lower means more recent.
+- Frequency counts distinct order numbers, not individual product lines, so one multi-line order counts once.
+- Monetary sums the `SALES` values for the customer over all rows.
+- The table has one row per customer and three numeric columns. StandardScaler centers each column and scales it before Euclidean-distance clustering.
+
+UNDERSTANDING THE CLUSTERING STEPS
+1. For each k from 2 through 7, K-Means assigns points to k centroids and calculates inertia (within-cluster sum of squared distances).
+2. The elbow plot helps choose a plausible k by finding where additional clusters give less improvement. It is a heuristic; business usefulness also matters.
+3. The practical chooses k=4 for demonstration and fits a new K-Means model to produce one label per customer.
+4. PCA reduces the standardized three-feature RFM data to two components for a scatter plot. PCA does not train K-Means or change the saved cluster assignments.
+5. Inspect mean Recency, Frequency, and Monetary per cluster to describe segments. A low Recency/high Monetary group may be valuable, but interpretation depends on the data and business context.
+
+MORE VIVA QUESTIONS
+Q: Why use customer-level rows instead of transaction-level rows?
+A: The goal is to group customers, not individual invoice lines, so all of one customer's transactions are summarized into one RFM vector. This prevents a frequent buyer from being represented as many independent observations in the clustering input.
+
+Q: What does a centroid represent?
+A: A centroid is the coordinate-wise mean of the points assigned to a cluster, measured here in standardized RFM units. It may not correspond to a real customer, but it represents the center around which that group is formed.
+
+Q: Why does inertia always tend to decrease as k increases?
+A: Adding centroids gives each observation more nearby choices, and at the extreme of one centroid per row the inertia can reach zero. Therefore a lower inertia is expected with larger k; selection needs a complexity trade-off such as the elbow heuristic and interpretation.
+
+Q: What is an unsupervised learning task?
+A: In unsupervised learning, examples have input features but no supplied answer labels for training. The algorithm identifies patterns or structure, and a human must evaluate whether the discovered groups are useful and valid.
+
+Q: Can cluster 0 be called better than cluster 1?
+A: No. K-Means assigns numeric IDs as implementation labels; relabeling the same clusters would not change the result. Compare Recency, Frequency, and Monetary profiles and the business objective before describing a group as valuable.
+
+Q: What are limitations of K-Means?
+A: K-Means requires a chosen k, can change with initialization, and is sensitive to scale and extreme observations because centroids are means. It works best for roughly compact, similarly sized groups under Euclidean distance and may fit elongated or irregular clusters poorly.
+
+DEBUGGING CHECKLIST
+- Check for missing/invalid dates before calculating the snapshot and recency.
+- Verify RFM contains one row per customer and no missing or infinite values before scaling.
+- For repeatable results, the notebook uses `random_state=42`; results can still vary across scikit-learn versions or initialization settings.
+- The final grouped mean includes numeric columns, including `Cluster`; use only Recency, Frequency, and Monetary when describing a cluster.

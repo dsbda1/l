@@ -1,0 +1,75 @@
+PRACTICAL 3: BANK ACCOUNT SMART CONTRACT
+
+AIM
+Create a Solidity contract that lets each Ethereum address deposit Ether, withdraw its own funds, and check its balance.
+
+HOW THIS PROGRAM WORKS
+- `mapping(address => uint256) balances` stores a separate balance for each wallet address. Values are in wei (1 ether = 10^18 wei).
+- `deposit()` is `payable`, so a caller can attach Ether. It rejects a zero-value deposit and credits `msg.sender`.
+- `withdraw(amount)` checks that the amount is positive and affordable, reduces the stored balance, then sends Ether to the caller. Updating the balance before the external call follows the checks-effects-interactions pattern.
+- `showBalance()` is a read-only function for the caller's balance.
+- There are no events, owner privileges, or persistent transaction history in this contract.
+
+RUN / DEBUG
+Open https://remix.ethereum.org, paste the source into `BankAccount.sol`, compile with Solidity 0.8.x, then deploy using Remix VM. Set Value and call `deposit`, check `showBalance`, or call `withdraw` with an amount in wei. Use Remix's Debugger to step through transactions; the VM is for local practice, not real funds.
+
+VS Code can edit and syntax-check a saved `.sol` file, but this folder has no Hardhat/Foundry project. Use Remix for deployment and transaction debugging.
+
+VIVA QUESTIONS
+Q: What does `payable` mean?
+A: A `payable` function can receive Ether attached to its call; an ordinary function cannot accept a nonzero `msg.value`. Here, `deposit` credits exactly the Ether value sent with that transaction.
+
+Q: What are `msg.sender` and `msg.value`?
+A: `msg.sender` identifies the wallet or contract that called this function, while `msg.value` is the amount attached to this call in wei. The mapping uses `msg.sender` as its key, so each caller has a separate recorded balance.
+
+Q: What is a mapping?
+A: A mapping associates a key with a value, similar to a dictionary, and is commonly used for address-indexed state. This mapping is not enumerable by default, so the contract cannot list every depositor using the mapping alone.
+
+Q: Why update the balance before sending Ether?
+A: This is the checks-effects-interactions pattern: validate first, update internal state second, and make the external call last. If the recipient tries to re-enter during the transfer, the reduced balance is already visible; the pattern reduces a major class of reentrancy risks.
+
+Q: What does `view` mean?
+A: `view` tells Solidity that the function will read state but not modify it. A local `eth_call` can read the result without sending a transaction; calling it from another on-chain contract still consumes gas during that transaction.
+
+Q: Does this contract support interest or deposits for another user?
+A: No. There is no interest calculation and `deposit` always credits the caller, because it indexes the mapping with `msg.sender`. Supporting deposits for someone else would require an explicit recipient argument and careful rules for who may withdraw.
+
+DEBUGGING CHECKS
+- If a call reverts, check the selected account, attached Value and unit, and whether the caller has enough recorded balance.
+- A deposit with no Ether reverts. A withdrawal of zero or more than the caller's balance also reverts.
+- Confirm that the Solidity compiler is 0.8.0 or later.
+
+DETAILED TEST WALKTHROUGH
+1. Deploy the contract from Account 1. Deployment creates the contract; its initial mapping entries are zero.
+2. Select Account 1, set Value to 1 ether, and call `deposit`. The transaction transfers 1 ether into the contract and records 10^18 wei for Account 1.
+3. Call `showBalance`; it should return 1000000000000000000. A view call does not spend gas as an on-chain transaction when made locally in Remix.
+4. Select Account 2 and call `showBalance`; it should return zero. Deposit 0.5 ether from Account 2, then check both accounts again. The mapping keeps their balances separate.
+5. From Account 1, withdraw 0.25 ether by entering 250000000000000000. Account 1 should have 0.75 ether recorded afterward.
+6. Try withdrawing more than the recorded balance or depositing zero. These calls should revert, and a reverted transaction does not keep its partial state changes.
+
+TERMS TO KNOW
+- Wei is the smallest Ether unit. Always distinguish the amount attached to a call from the amount argument expressed in wei.
+- A state-changing call changes blockchain storage and must be submitted as a transaction. The caller pays gas on a real network.
+- `require(condition, message)` stops execution and reverts state changes if its condition is false.
+- The contract balance (Ether held at the contract address) and an individual mapping balance are different: the mapping is this contract's accounting of each caller's funds.
+
+MORE VIVA QUESTIONS
+Q: What does `external` mean?
+A: `external` marks a function intended for calls from outside the contract, including transactions from wallets or other contracts. Solidity permits internal invocation through `this`, but that makes an external call rather than a normal internal function call.
+
+Q: Why use `uint256` for the balance?
+A: Ether amounts cannot be negative, so an unsigned integer is appropriate; `uint256` is Solidity's common full-width integer type. Storing in wei avoids fractional arithmetic in the balance ledger.
+
+Q: What does Solidity 0.8 add for arithmetic?
+A: Solidity 0.8 and later checks integer overflow and underflow by default and reverts if they occur. This is useful for balance arithmetic, although the contract still needs correct business-logic checks such as ensuring the caller has enough funds.
+
+Q: What happens if the Ether transfer fails?
+A: The low-level call returns `false`; `require` then reverts. Because a revert rolls back the whole transaction, the earlier balance decrement is undone as well, so the stored accounting does not lose funds on a failed transfer.
+
+Q: Can an account query another account's balance with this interface?
+A: No. `showBalance` reads `balances[msg.sender]`, so the returned value always belongs to the caller. A separate `balanceOf(address)` view function would be needed to query an arbitrary address.
+
+DEBUGGING CHECKLIST
+- In Remix, confirm you are interacting with the deployed instance and not just the compiled contract artifact.
+- Check that Value is set before clicking `deposit`; the amount argument to `withdraw` is separate from the Value field.
+- If an account's displayed wallet balance changes by slightly more than expected, account for transaction gas on a real chain. Remix VM behavior is for local practice.

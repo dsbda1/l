@@ -1,0 +1,75 @@
+PRACTICAL 4: STUDENT DATA SMART CONTRACT
+
+AIM
+Store student IDs, names, and departments on the blockchain, and retrieve a student's details by ID.
+
+HOW THIS PROGRAM WORKS
+- `struct Student` groups an unsigned integer ID and two strings.
+- `students` is a public dynamic array. `addStudent` appends a record to it.
+- `getStudent(id)` scans the array from beginning to end and returns the first matching student's name and department. If none matches, it returns `("Not Found", "Not Found")`.
+- `fallback()` accepts calls that do not match a function signature; `receive()` accepts plain Ether transfers. Neither function records the sender or provides a withdrawal method. Ether sent to this contract can therefore become inaccessible.
+- Duplicate IDs are allowed; lookup returns the first matching entry.
+
+RUN / DEBUG
+Open https://remix.ethereum.org, paste the source into `StudentData.sol`, compile with Solidity 0.8.x, and deploy using Remix VM. Call `addStudent(id, name, department)`, then `getStudent(id)`. Use the Remix Debugger to inspect storage changes. Do not send Ether: this contract has no withdrawal function.
+
+VS Code can edit and syntax-check `.sol` files, but this folder has no Hardhat/Foundry project; use Remix for deployment and transaction debugging.
+
+VIVA QUESTIONS
+Q: What is a Solidity struct?
+A: A struct is a user-defined record type that groups fields with different types into one logical value. Here, a student record contains an integer ID and two strings, and the array stores multiple such records.
+
+Q: What is a dynamic array?
+A: A dynamic array can change length while the contract runs, unlike a fixed-size array. `students.push(...)` appends the new record at the next zero-based index and updates persistent contract storage.
+
+Q: What is the time complexity of `getStudent`?
+A: It is O(n) in the number of stored students because the function may compare the requested ID with every record. A match near the beginning returns sooner, but the worst case is a match at the end or no match.
+
+Q: Why can `students` be read without a custom getter?
+A: Solidity automatically generates an external getter for a `public` state variable. For a public array, that getter accepts an array index and returns the fields of that element; it does not search by the student ID.
+
+Q: What are `fallback` and `receive`?
+A: `receive()` handles an empty-calldata Ether transfer, while `fallback()` handles calls whose calldata does not match a declared function (and can also receive Ether when payable). This contract accepts Ether through them but has no withdrawal path, so avoid sending funds.
+
+Q: What happens when an ID is duplicated?
+A: The current code has no uniqueness check, so both records are appended. `getStudent` returns as soon as it finds the first matching ID, leaving later duplicates discoverable only by array index.
+
+DEBUGGING CHECKS
+- Ensure all three `addStudent` arguments are supplied with matching types: integer, string, string.
+- `getStudent` looks up the student ID, not the array index.
+- For a missing ID, the function returns the literal not-found strings rather than reverting.
+
+DETAILED TEST WALKTHROUGH
+1. Deploy the contract. The `students` array starts empty.
+2. Call `addStudent(101, "Asha", "Computer")`. This is a state-changing transaction and appends one `Student` struct.
+3. Call `getStudent(101)`. It iterates over the stored structs and returns `("Asha", "Computer")`.
+4. Add another record, such as ID 205. Query both IDs to see the scan return the matching record.
+5. Query ID 999 to exercise the not-found return. This is a normal return value, not a revert.
+6. Use the generated `students(index)` getter with index 0 or 1 to read an array entry directly by position. The array index is not the student's ID.
+
+DATA AND COST DETAILS
+- The struct's fields are stored together as one logical student record; strings can have variable length.
+- Each `addStudent` call writes to blockchain storage and costs gas. Reading through a local Remix call is free of transaction gas, but a transaction that invokes a read method on-chain would still execute with gas.
+- The loop stops at the first matching ID. Because there is no uniqueness check, duplicate IDs can make later entries inaccessible through `getStudent` (although they remain readable by array index).
+- There is no edit or delete function. Adding an incorrect record cannot be corrected through this contract's current public interface.
+
+MORE VIVA QUESTIONS
+Q: What is the difference between an array index and a student ID?
+A: An index is the array's zero-based storage position (first record is index 0); an ID is an application-level value stored inside each struct. `students(0)` accesses the first record, whereas `getStudent(101)` searches for the record whose ID equals 101.
+
+Q: Why is this lookup less efficient as the array grows?
+A: The function uses a loop and has no index from ID to array position, so it may compare up to n records. For many records, a mapping keyed by ID can provide direct lookup, usually at the cost of more design around existence and iteration.
+
+Q: How could duplicate IDs be prevented?
+A: One option is to scan for an ID before appending and revert if it already exists, though that keeps insertion O(n). Another is to maintain a mapping from ID to record or array index, with a separate existence flag or invariant so an unset entry is distinguishable from a valid zero-valued record.
+
+Q: Why is student data on a public blockchain a privacy concern?
+A: Public-chain state can be inspected and may be replicated permanently, so deleting or hiding a value later is generally not possible. Store only non-sensitive information on-chain; access control does not make public blockchain data private.
+
+Q: Does the `public` array mean its elements can be changed by anyone?
+A: No. `public` generates a read function; it does not grant write access. In this contract, changes occur only through functions that modify state, such as `addStudent`.
+
+DEBUGGING CHECKLIST
+- Inspect the transaction status and array length after calling `addStudent`.
+- Use `getStudent` with the stored ID, but use `students` with the array position.
+- Do not test payable functions by sending Ether: this contract can receive Ether but has no function to return it.

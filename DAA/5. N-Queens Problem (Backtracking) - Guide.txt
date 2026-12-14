@@ -1,0 +1,70 @@
+PRACTICAL 5: N-QUEENS (BACKTRACKING)
+
+AIM
+Place N queens on an N-by-N chessboard so that no two queens share a row, column, or diagonal.
+
+HOW THIS PROGRAM WORKS
+- `solve_n_queens` places one queen per row. For each column it calls `is_safe`.
+- `is_safe` checks the column and the two diagonals in earlier rows. Earlier rows are sufficient because this algorithm fills rows in order.
+- A safe placement is made, recursion proceeds to the next row, then the placement is undone. This undo step is backtracking and lets the next candidate be tried.
+- Important detail for this exact file: it sets `n = 4` and pre-places a queen in row 0, column 1, then starts searching from row 1. It prints only solutions compatible with that fixed queen, not all possible 4-Queens solutions.
+- Worst-case search grows factorially (commonly bounded by O(N!) candidate placements); the board uses O(N^2) space and recursion depth is O(N).
+
+RUN / DEBUG ON UBUNTU
+    cd ~/lp3/DAA
+    python3 "5. N-Queens Problem (Backtracking).py"
+No packages are needed. Debug with breakpoints in `is_safe` and `solve_n_queens`, or run `python3 -m pdb "5. N-Queens Problem (Backtracking).py"` and inspect `row`, `col`, and `board`.
+
+VIVA QUESTIONS
+Q: What is backtracking?
+A: Backtracking builds a candidate solution one choice at a time and checks constraints as it goes. When a partial board cannot be extended legally, the algorithm returns to the previous row, removes that queen, and tries another column.
+
+Q: Why check only rows above the current row?
+A: The solver fills rows from top to bottom, so all already-placed queens are in earlier rows and no queens exist below the current one. Checking upward therefore covers every existing queen without scanning empty future rows.
+
+Q: Which constraints does `is_safe` check?
+A: It checks the column above the candidate and both upward diagonals. The row constraint is handled by construction: the solver places only one queen in each row.
+
+Q: What is the base case?
+A: When `row == n`, the solver has successfully placed queens in rows 0 through n-1 without a conflict. It prints that complete board and returns to search for any remaining solutions.
+
+Q: Why is a queen removed after the recursive call?
+A: Removing the queen restores the board to the state before that attempted choice. Without this undo operation, a queen from one branch would remain while the algorithm explored a different branch and cause incorrect conflict checks.
+
+DEBUGGING CHECKS
+- The initial queen is intentionally fixed at (row 0, column 1). Change or remove that line if you want to search from an empty board.
+- A solution should have exactly one Q in each row and column, with no diagonal conflicts.
+
+SEARCH WALKTHROUGH FOR THIS FILE
+1. `board[0][1] = "Q"` fixes the first queen in row 0, column 1. The solver begins at row 1.
+2. For each candidate column, `is_safe` scans the column above and the two upward diagonals.
+3. If safe, the solver writes Q, calls itself for the next row, then restores that square to "." after returning.
+4. For N=4 with the fixed first queen, the compatible solution is columns [1, 3, 0, 2] by row. This file therefore prints one solution; the other standard 4-Queens solution starts in column 2 and is excluded by the preset.
+5. Reaching row 4 triggers the base case and prints the complete board.
+
+WHY BACKTRACKING IS CORRECT
+- Each row is processed exactly once, so no two queens share a row.
+- `is_safe` rejects a candidate if a previously placed queen shares its column or diagonal.
+- Every remaining candidate is explored. Therefore, under the fixed starting placement, every valid completion is eventually printed.
+- The board is mutated and restored rather than copied at every recursive call. This keeps the search representation compact.
+
+MORE VIVA QUESTIONS
+Q: Why are there two diagonal scans?
+A: A queen attacks along diagonals in both directions from its square. Since recursion only places queens in earlier rows, the relevant diagonals point upward-left and upward-right; the downward directions contain no placed queens yet.
+
+Q: What does pruning mean?
+A: Pruning stops exploring a partial solution as soon as it violates a rule, because adding more queens cannot repair that conflict. Here `is_safe` prunes any branch that would put two queens in the same column or diagonal.
+
+Q: Why does the program not need to check the current row?
+A: The loop chooses one candidate column for the current row and makes only one placement before recursing to `row + 1`. Thus no second queen is placed in that row, so a same-row check would be redundant.
+
+Q: How can the program search for every N=4 solution?
+A: Remove the preset queen at `board[0][1]` and start recursion at row 0. The solver then tries every first-row column and can find both standard 4-Queens solutions instead of only those compatible with the fixed position.
+
+Q: What does the output board represent?
+A: Each printed line represents one board row, with exactly N cells separated by spaces. `Q` marks a queen and `.` marks an empty square; a valid solution has one queen per row and column and none sharing a diagonal.
+
+DEBUGGING CHECKLIST
+- Set a breakpoint immediately after placing Q and immediately before removing it to see the backtracking state.
+- If no solutions print, check whether a preset queen is conflicting with every possible completion.
+- Change n only after confirming that the board is initialized to n-by-n and the initial row passed to the solver is valid.

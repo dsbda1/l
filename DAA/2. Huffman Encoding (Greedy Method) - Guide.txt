@@ -1,0 +1,72 @@
+PRACTICAL 2: HUFFMAN ENCODING (GREEDY METHOD)
+
+AIM
+Build a binary Huffman tree from character frequencies and print a variable-length prefix code for each character.
+
+HOW THIS PROGRAM WORKS
+- Each leaf node stores one character and its frequency. A min-heap keeps the lowest-frequency nodes accessible.
+- Repeatedly remove the two least frequent nodes, make them children of a new node whose frequency is their sum, and push that node back.
+- The final node is the root. Walking left adds `0`; walking right adds `1`. A character's root-to-leaf path is its code.
+- The greedy choice of combining the two smallest frequencies produces an optimal prefix code for the supplied frequencies. Equal-frequency ties can produce different, equally valid codes.
+- For n characters, heap construction/merging is O(n log n); tree traversal is O(n) nodes.
+
+RUN / DEBUG ON UBUNTU
+    cd ~/lp3/DAA
+    python3 "2. Huffman Encoding (Greedy Method).py"
+Only the standard library is needed. For debugging, use a VS Code breakpoint or `python3 -m pdb "2. Huffman Encoding (Greedy Method).py"` (`n` next, `s` step in, `p heap` inspect, `c` continue, `q` quit).
+
+VIVA QUESTIONS
+Q: What is a prefix code?
+A: A prefix code has no codeword that begins with another complete codeword; for example, if one symbol were `10`, no other symbol could use a code beginning `10`. This lets a decoder read bits from left to right and stop at a leaf without separators.
+
+Q: Why use a min-heap?
+A: Huffman construction repeatedly needs the two lowest-frequency nodes. A min-heap returns and replaces these nodes efficiently, keeping the total construction time O(n log n) instead of repeatedly sorting the full collection.
+
+Q: Why do frequent characters get shorter codes?
+A: Every edge on a symbol's path contributes one bit, so a leaf nearer the root has a shorter code. Since a frequent symbol contributes its code length many times, placing it shallow reduces the weighted average number of bits.
+
+Q: Is the exact code for each character always unique?
+A: No. Equal-frequency choices can produce different tree shapes, and swapping a node's left and right children flips 0/1 assignments. The resulting bit strings can differ while remaining prefix-free and having the same optimal weighted length.
+
+Q: What assumptions does this implementation make?
+A: It expects corresponding character/frequency lists of equal length, at least one symbol, and sensible non-negative frequencies. The code does not validate input; mismatched lists are silently truncated by `zip`, while an empty heap fails when the function accesses its root.
+
+DEBUGGING CHECKS
+- Inspect each popped pair and verify the merged frequency equals their sum.
+- A one-symbol input reaches a leaf with an empty code in this implementation; practical encoders often special-case it as `0`.
+
+WORKED TRACE FOR THE PROVIDED FREQUENCIES
+The input is a:5, b:9, c:12, d:13, e:16, f:45.
+1. Merge a:5 and b:9 to create a node of frequency 14.
+2. Merge c:12 and d:13 to create frequency 25.
+3. Merge 14 and e:16 to create frequency 30.
+4. Merge 25 and 30 to create frequency 55.
+5. Merge f:45 and 55 to create the root of frequency 100.
+One valid assignment is f=0, c=100, d=101, e=111, a=1100, b=1101. The program's left/right tie choices determine which valid bit strings it prints. The total weighted length for these codes is 224 bits per 100 symbol occurrences on average 2.24 bits/symbol.
+
+WHAT THE CODE DOES AND DOES NOT DO
+- `Node.__lt__` lets `heapq` compare nodes by frequency. Internal nodes have `char=None`; only leaves print codes.
+- `zip(chars, freqs)` pairs inputs by position. If the lengths differ, extra entries are silently ignored; check list lengths before using different input.
+- This practical constructs and prints the code table only. It does not encode a text message, serialize the tree, or decode a bit stream.
+- Huffman coding is lossless when the code tree is retained and the bit stream is decoded using that tree.
+
+MORE VIVA QUESTIONS
+Q: Why is a Huffman code uniquely decodable?
+A: Prefix-freeness makes parsing unambiguous: starting at the root, a decoder follows each bit and emits a symbol immediately upon reaching a leaf, then restarts at the root. No delimiter is needed between codewords.
+
+Q: What do internal-node frequencies represent?
+A: An internal node's frequency is the sum of its two children's frequencies, representing the total occurrence count of all symbols in that subtree. The root therefore equals the sum of all input frequencies.
+
+Q: Why is the final root frequency the total frequency?
+A: Each merge combines two disjoint groups without dropping either one. Repeating until one node remains means that root contains every input leaf and its frequency is the total of all symbol frequencies.
+
+Q: Is Huffman coding always better than fixed-width coding?
+A: It can use fewer bits per symbol on average when frequencies are uneven, because common symbols get short codes. For nearly uniform frequencies, fixed-width codes may be similarly efficient, and the Huffman tree or code table itself also needs to be stored or communicated.
+
+Q: What data structure is used and what does it optimize?
+A: The implementation uses Python's `heapq`, a binary min-heap. It optimizes repeated access to the smallest frequency, which is the greedy choice needed at every merge.
+
+DEBUGGING CHECKLIST
+- After each merge, heap size should decrease by one; it starts with n leaves and ends with one root.
+- Verify every input character appears once as a leaf and receives exactly one printed path.
+- If testing equal frequencies, accept different valid code assignments; compare prefix-free property and weighted length rather than exact strings.

@@ -1,0 +1,81 @@
+PRACTICAL 1: UBER FARE PREDICTION
+
+AIM
+Use ride details to predict fare amount as a regression problem, comparing Linear Regression and Random Forest Regression.
+
+HOW THIS NOTEBOOK WORKS
+- Reads `uber.csv`, drops unneeded columns and invalid/missing records, and filters implausible coordinates/fares.
+- Derives approximate distance from latitude/longitude differences, and extracts pickup hour and weekday.
+- Removes the top 1% of distance and fare values and zero-distance rides.
+- Splits features and fare target into training and test sets, trains both models, then compares R-squared and RMSE. It also plots results and Random Forest feature importance.
+- The distance formula treats latitude/longitude differences as Euclidean distance and multiplies by about 111 km per degree. This is a rough approximation, not an accurate great-circle distance; longitude degrees vary by latitude.
+
+RUN / DEBUG ON UBUNTU
+From the repository root:
+    cd ~/lp3/ML
+    python3 -m venv .venv && source .venv/bin/activate
+    python3 -m pip install jupyter ipykernel pandas numpy matplotlib seaborn scikit-learn
+    jupyter notebook
+Open this notebook, select the `.venv` kernel, and run all cells. Keep `uber.csv` in `ML`. In VS Code, use `code .` from this folder and select the same kernel.
+
+To run the script copy from `ML`: `python3 "TXT/1 - Uber Fare Prediction.txt"`. Debug it in VS Code or with `python3 -m pdb "TXT/1 - Uber Fare Prediction.txt"`.
+
+VIVA QUESTIONS
+Q: Is fare prediction classification or regression?
+A: It is regression because the target, `fare_amount`, is a continuous quantity rather than a category. The model predicts a numeric fare, and errors can be measured by the distance between predicted and actual amounts.
+
+Q: What does the train/test split do?
+A: The training subset is used to fit model parameters; the held-out test subset estimates performance on rides the model did not train on. The test data should not be used to choose features or tune settings, or its score becomes an optimistic estimate.
+
+Q: What is RMSE?
+A: RMSE is the square root of the average squared difference between predicted and actual fares, so its unit is the same as the fare (USD in this dataset). Squaring gives large errors more influence; a lower RMSE is better when comparing models on the same test data.
+
+Q: What is R-squared?
+A: R-squared compares the model's residual squared error with the error from predicting the test-set mean for every ride. A score of 1 is perfect, 0 is mean-baseline-level, and a negative score means the model is worse than that baseline; it is not a percentage accuracy.
+
+Q: Why might Random Forest outperform Linear Regression?
+A: A Random Forest averages many decision trees, allowing it to represent nonlinear patterns and interactions such as distance behaving differently at different times. Ordinary linear regression uses a linear combination of features, so it may underfit such structure; however, the forest is not guaranteed to win and should be judged on held-out data.
+
+Q: Is the distance calculation exact?
+A: No. Latitude and longitude are angular coordinates, not equal-length Cartesian units, and one degree of longitude changes physical length with latitude. The Haversine formula estimates great-circle distance on Earth and is more appropriate for this feature, though road distance may be even more relevant to fare.
+
+DEBUGGING CHECKS
+- If `uber.csv` is not found, confirm the notebook's current working directory is `ML`.
+- If no rows remain, inspect the CSV columns and the cleaning/outlier filters.
+- Results can vary with data contents and library versions; use the printed metrics rather than assuming a fixed score.
+
+DETAILED NOTEBOOK WALKTHROUGH
+1. Inspect `df.head()`, `df.shape`, and `df.isna().sum()` after loading to understand the raw rows and columns.
+2. Drop the ID/key columns if present. Keep rows with valid fare, passenger count, and coordinates in their legal latitude/longitude ranges.
+3. Create `distance_km` from pickup and drop-off coordinates. The notebook then creates `hour` and `dayofweek` from pickup time.
+4. Filter high-end distance and fare outliers using the 99th percentile, then exclude near-zero trips. These choices affect which examples the model sees.
+5. Form X from distance, passenger count, hour, and weekday; y is `fare_amount`. `random_state=42` makes the split repeatable for the same data/library behavior.
+6. Fit each model only on training rows. Compare their test-set predictions using both R2 and RMSE; then inspect plots and feature importance.
+
+INTERPRETING EVALUATION
+- RMSE = sqrt(mean((actual - predicted)^2)); large errors receive extra penalty because errors are squared.
+- R2 compares residual error with the variance of the actual fares. A negative test score means the model is worse than predicting the test-set mean.
+- The actual-versus-predicted plot is closer to ideal when points lie near the diagonal.
+- Random Forest feature importance is a model-specific measure of split contribution, not proof that a feature causes fare changes.
+- The notebook's correlation heatmap shows pairwise linear correlation; low correlation does not rule out nonlinear relationships.
+
+MORE VIVA QUESTIONS
+Q: Why remove missing and implausible records?
+A: Missing model inputs can cause scikit-learn estimators to fail, while impossible coordinates, nonpositive fares, or invalid passenger counts can teach misleading patterns. Cleaning rules also change the population being modeled, so they should be justified and their impact reported rather than applied blindly.
+
+Q: What is overfitting?
+A: Overfitting occurs when a model learns details or noise specific to its training examples instead of general patterns. It often shows as strong training performance but weaker validation/test performance; simpler models, regularization, and cross-validation can help detect or reduce it.
+
+Q: Why compare a linear model and a tree ensemble?
+A: Linear Regression is an interpretable baseline that assumes an additive linear relationship in the supplied features. A Random Forest can capture threshold effects and feature interactions with less manual feature design, so comparing them tests whether that added flexibility improves generalization.
+
+Q: What is a feature?
+A: A feature is an input measurement supplied to a model for prediction. Here, the four features are engineered distance, passenger count, pickup hour, and weekday; `fare_amount` is the target, not a feature.
+
+Q: Why is the longitude distance approximation imperfect?
+A: A degree of longitude is widest at the equator and shrinks toward the poles, while latitude and longitude also curve over Earth's surface. Multiplying both coordinate differences by a single 111 km factor ignores these effects, so it is only a rough feature estimate.
+
+DEBUGGING CHECKLIST
+- If `pickup_datetime` parses as `NaT`, inspect the original string format. The code creates hour/day columns but does not explicitly remove rows where parsed time is missing.
+- If scikit-learn reports NaN input, inspect engineered feature columns after date parsing and filtering.
+- For a more reliable geographic feature, replace the approximation with a Haversine calculation and compare validation metrics.

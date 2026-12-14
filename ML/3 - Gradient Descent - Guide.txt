@@ -1,0 +1,77 @@
+PRACTICAL 3: GRADIENT DESCENT
+
+AIM
+Minimize f(x) = (x + 3)^2 by repeatedly moving opposite the gradient, and plot the sequence of updates.
+
+HOW THIS NOTEBOOK WORKS
+- The derivative is f'(x) = 2(x+3).
+- Starting at x=2 with learning rate 0.1, each update is `x = x - learning_rate * derivative(x)`.
+- The minimum is at x=-3, where the derivative is zero and f(x)=0. After the notebook's 20 iterations, x is approximately -2.9424.
+- For this quadratic and learning rate 0.1, the error from -3 is multiplied by 0.8 each step, so the updates converge.
+
+RUN / DEBUG ON UBUNTU
+From the repository root:
+    cd ~/lp3/ML
+    python3 -m venv .venv && source .venv/bin/activate
+    python3 -m pip install jupyter ipykernel numpy matplotlib
+    jupyter notebook
+Open this notebook and select `.venv`. No dataset is needed. In VS Code, run `code .` here and select `.venv` as the kernel.
+
+To run the script copy from `ML`: `python3 "TXT/3 - Gradient Descent.txt"`. Set a breakpoint in the update loop or use `python3 -m pdb "TXT/3 - Gradient Descent.txt"`.
+
+VIVA QUESTIONS
+Q: What is the gradient in one dimension?
+A: In one dimension the gradient is the derivative, here f'(x)=2(x+3). Its sign indicates which direction increases the function locally, and its magnitude indicates how steep the function is at the current point.
+
+Q: Why subtract the gradient?
+A: The derivative points in the direction of local increase. Subtracting a positive learning-rate-scaled derivative moves in the opposite direction, which is locally downhill; the step size still must be chosen so the update does not overshoot too much.
+
+Q: What is the learning rate?
+A: The learning rate is the multiplier on the gradient in each update. A small rate makes cautious progress, while a large rate can overshoot the minimum or diverge; it controls convergence behavior, not the location of the true minimum.
+
+Q: What if the learning rate is too large?
+A: The update can jump across the minimum repeatedly, oscillate with little improvement, or move farther away and diverge. Conversely, an extremely small rate is usually stable but may require many iterations to make useful progress.
+
+Q: What is the stopping condition in this practical?
+A: The code always performs 20 updates and then reports the final x, regardless of how close it is to the minimum. A production optimizer commonly also checks gradient magnitude or objective improvement and keeps a maximum-iteration limit.
+
+Q: What is the minimum?
+A: Setting f'(x)=2(x+3)=0 gives x=-3, and substituting into f gives zero. Since this quadratic opens upward, that stationary point is the unique global minimum, not merely a local minimum.
+
+DEBUGGING CHECKS
+- Each new x should move closer to -3 for the current start and learning rate.
+- If the curve plot looks unexpected, confirm `values` includes the initial point and each updated point.
+
+WORKED TRACE
+The update is x(next) = x - 0.1 * 2(x+3) = 0.8x - 0.6.
+- Start x=2: derivative is 10, so the first update is x=1 and f(x)=16.
+- At x=1: derivative is 8, so the second update is x=0.2.
+- At x=0.2: derivative is 6.4, so the third update is x=-0.44.
+- The distance from the minimum follows x(t)+3 = 5*(0.8^t). After 20 updates, x is about -2.9424. The list has 21 entries because it stores the initial point plus 20 updates.
+
+CONVERGENCE AND LEARNING RATE
+- The derivative is zero at the minimum. The gradient descent update repeatedly reduces f(x) for this start and this chosen learning rate.
+- For a quadratic with curvature 2, this learning rate is stable. A larger step can overshoot; too large a step can diverge rather than settle.
+- The plotted red points show each visited x on the curve, not just the final solution.
+- This is a one-variable demonstration. For multiple parameters, the same idea uses a vector of partial derivatives and updates all parameters.
+
+MORE VIVA QUESTIONS
+Q: Is the gradient descent result exactly -3 after 20 steps?
+A: No. Each update reduces the distance to -3 by a factor of 0.8, so the iterates approach the minimum but do not reach it in a finite number of these steps. After 20 updates the displayed value is about -2.9424.
+
+Q: What is a local minimum?
+A: A local minimum has no nearby point with a lower function value. This function is convex over the whole real line, so its local minimum at -3 is also its global minimum.
+
+Q: What is the gradient's sign at x=2?
+A: f'(2)=2(2+3)=10, which is positive. The update subtracts 0.1*10=1, moving x from 2 to 1, which is toward the minimum at -3.
+
+Q: What does convergence mean here?
+A: Convergence means the iterates approach a stable solution and further updates make progressively smaller changes to x or f(x). For this smooth quadratic, the target is the point where the derivative reaches zero.
+
+Q: How could the program stop based on convergence instead of a fixed count?
+A: Check a criterion such as `abs(df(x)) < tolerance` or a sufficiently small change in f(x) after each update, and stop when it is met. Keep a maximum iteration count as a safeguard if the chosen step size prevents convergence.
+
+DEBUGGING CHECKLIST
+- Verify the derivative is `2*(x+3)`; a sign error would move uphill instead.
+- Print x before and after the update to avoid confusing iteration 0 with the first update.
+- Changing the learning rate changes the trajectory and may change whether it converges.

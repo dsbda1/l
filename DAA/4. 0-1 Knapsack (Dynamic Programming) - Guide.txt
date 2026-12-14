@@ -1,0 +1,71 @@
+PRACTICAL 4: 0-1 KNAPSACK USING TOP-DOWN DYNAMIC PROGRAMMING
+
+AIM
+Find the maximum profit that fits in a capacity when each item can be selected at most once.
+
+HOW THIS PROGRAM WORKS
+- `knapsack(n, capacity, profit, weight, dp)` considers the first n items.
+- For each state, it either excludes the current item or, if it fits, includes it and adds its profit. It stores the better result.
+- `dp[n][capacity]` memoizes already-solved states; -1 means not computed. Base cases return zero when there are no items or no capacity.
+- The provided example's optimum is 220 (items with weights 20 and 30 and profits 100 and 120).
+- There are O(nW) states and each is computed once: O(nW) time and O(nW) table space, where W is capacity. Recursion also uses up to O(n) stack space.
+
+RUN / DEBUG ON UBUNTU
+    cd ~/lp3/DAA
+    python3 "4. 0-1 Knapsack (Dynamic Programming).py"
+No packages are needed. Debug with a VS Code breakpoint or `python3 -m pdb "4. 0-1 Knapsack (Dynamic Programming).py"`; inspect `n`, `capacity`, and `dp[n][capacity]`.
+
+VIVA QUESTIONS
+Q: Why is this called 0-1 knapsack?
+A: Each item's decision is binary: include the whole item once (1) or exclude it (0). Unlike fractional knapsack, the algorithm cannot take a portion of an item's weight or profit.
+
+Q: What are the two choices for an item?
+A: The recurrence compares excluding the current item with including it, provided its weight does not exceed the current capacity. The include branch adds its profit and solves the remaining capacity using only earlier items; the larger result is stored.
+
+Q: What is memoization?
+A: Memoization stores the answer for a state after its first computation and reuses it on later visits. Here a state is identified by the number of items considered and the remaining capacity, preventing repeated recursive work.
+
+Q: What does -1 in the table mean?
+A: `-1` is a sentinel meaning the state has not been solved yet. Since this example's profits are non-negative, `-1` cannot be confused with a valid optimum; a different sentinel would be needed if negative profits were allowed.
+
+Q: What is the complexity and why is it pseudo-polynomial?
+A: There are O(nW) item/capacity states, each requiring constant comparison work, and the table also uses O(nW) space. It is called pseudo-polynomial because runtime depends on the numeric value W; representing W takes only O(log W) bits.
+
+DEBUGGING CHECKS
+- Profit and weight arrays must have equal length; weights and capacity should be non-negative.
+- The table dimensions are (n+1) by (capacity+1), so index n/capacity is valid.
+- The sample output should be `Maximum Profit (DP) = 220`.
+
+RECURRENCE AND WORKED EXAMPLE
+Let V(i, c) be the best profit using the first i items with capacity c.
+- If i=0 or c=0, V(i,c)=0.
+- If item i is too heavy, V(i,c)=V(i-1,c).
+- Otherwise V(i,c)=max(V(i-1,c), profit[i-1] + V(i-1,c-weight[i-1])).
+For the given items (10,60), (20,100), (30,120) and capacity 50, the best combination is weights 20+30, with profit 100+120=220. Taking weights 10+30 gives 180; taking all three is too heavy.
+
+UNDERSTANDING THE MEMO TABLE
+- The first index is how many items are available, not an item ID. The second index is the remaining capacity for that subproblem.
+- The function only looks at row n and recursively refers to row n-1, which ensures an item cannot be reused.
+- The table has (n+1)(W+1) cells. Initialization to -1 marks an uncomputed state; computed zero-valued base cases are returned directly rather than stored.
+- This code reports the optimum value, not the actual chosen items. To recover the chosen set, store decisions or trace backwards through the table.
+
+MORE VIVA QUESTIONS
+Q: Why must the include branch recurse with n-1?
+A: Decreasing n ensures the next subproblem can use only earlier items, so the current item cannot be selected a second time. Reusing n would instead allow unlimited copies and describe an unbounded knapsack variant.
+
+Q: What does optimal substructure mean here?
+A: The best choice for a state can be determined from best answers to smaller states: either fewer items, or fewer items and reduced capacity after inclusion. This property justifies defining and caching the recurrence.
+
+Q: Why is a greedy ratio choice insufficient for this problem?
+A: Because items cannot be split, taking the locally best profit/weight ratio can leave unusable capacity and miss a more profitable combination of whole items. Dynamic programming compares both include and exclude choices across states.
+
+Q: What is the difference between top-down and bottom-up DP?
+A: Top-down begins with the requested state, recursively visits needed subproblems, and caches them; this program follows that approach. Bottom-up computes states in a planned order using loops, often avoiding recursion and enabling memory optimization.
+
+Q: Can the one-dimensional space optimization be used?
+A: Yes. A bottom-up version can keep one array of W+1 values, iterating capacity downward for each item; descending order prevents the current item from being reused during that item's update. The current recursive implementation instead stores the full two-dimensional memo table.
+
+DEBUGGING CHECKLIST
+- For each state, compare exclude and include values; if the item is too heavy, only the exclude branch is valid.
+- Try capacity 0 (expected 0) and capacity 50 (expected 220).
+- Large capacities increase table size and recursion work; this implementation is meant for modest integer capacities.

@@ -1,0 +1,69 @@
+PRACTICAL 3: FRACTIONAL KNAPSACK (GREEDY METHOD)
+
+AIM
+Maximize the profit placed in a capacity-limited knapsack when items may be divided.
+
+HOW THIS PROGRAM WORKS
+- Each item has a profit, weight, and profit/weight ratio.
+- Items are sorted by descending ratio. The algorithm takes whole items in that order; if the next item does not fit, it takes the needed fraction and stops.
+- For the provided weights [10, 20, 30], profits [60, 100, 120], and capacity 50, it selects the first two whole items and 20/30 of the third: maximum profit 240.
+- Sorting dominates: O(n log n) time, plus O(n) storage.
+- Important: this is fractional knapsack. The greedy strategy is not generally correct for 0-1 knapsack, where each item must be taken whole or left behind.
+
+RUN / DEBUG ON UBUNTU
+    cd ~/lp3/DAA
+    python3 "3. Fractional Knapsack (Greedy Method).py"
+No packages are needed. Debug with a VS Code breakpoint or `python3 -m pdb "3. Fractional Knapsack (Greedy Method).py"`; inspect `M` (remaining capacity) and `P` (profit).
+
+VIVA QUESTIONS
+Q: What is the greedy criterion?
+A: Compute each item's value density, `profit / weight`, and consider items from highest density to lowest. This maximizes the profit gained for every unit of the limited capacity.
+
+Q: Why is the greedy method optimal here?
+A: Divisibility allows an exchange argument: if a solution contains capacity from a lower-density item while a higher-density item is available, swapping that capacity cannot lower profit. Repeating the exchange yields a solution filled in descending density order.
+
+Q: What is the difference between fractional and 0-1 knapsack?
+A: Fractional knapsack permits any fraction of an item, so greedy density ordering is optimal. In 0-1 knapsack, an item is indivisible; a high-density choice can block a better whole-item combination, so this greedy proof no longer applies.
+
+Q: What does the ratio represent?
+A: It is value density: how much profit one unit of capacity earns from that item. For example, ratio 6 means each unit of that item's weight contributes 6 profit units.
+
+Q: What is the time complexity?
+A: Sorting n items by ratio takes O(n log n), and the subsequent scan is O(n), so sorting dominates. The list of item tuples requires O(n) additional storage.
+
+DEBUGGING CHECKS
+- The program assumes positive weights and matching profit/weight list lengths.
+- The sample fits the intended case, but the current code has an edge-case bug: if every item fits and capacity is still left, it adds a fraction of the last item a second time. For a general test, do the fractional addition only when an item does not fit, then stop; if all items fit, add no extra profit.
+- The provided sample should print `Maximum Profit = 240.0`.
+
+WORKED TRACE FOR THE PROVIDED INPUT
+The profit-to-weight ratios are:
+- Item 1: 60/10 = 6
+- Item 2: 100/20 = 5
+- Item 3: 120/30 = 4
+They are already in descending ratio order. With capacity 50, take item 1 (profit 60, capacity left 40), then item 2 (profit 100, capacity left 20), then 20/30 of item 3 (profit 120 * 20/30 = 80). Total profit = 60 + 100 + 80 = 240.
+
+FORMULA AND ASSUMPTIONS
+- For a partially selected item, fraction taken = remaining capacity / item weight.
+- Added profit = item profit * fraction taken.
+- The greedy proof relies on items being divisible and on positive weights. A zero weight would make the ratio undefined.
+- Sorting by ratio costs O(n log n); scanning the sorted items costs O(n).
+- For an integer-only 0-1 problem, this ratio ordering is not generally optimal; use dynamic programming or another appropriate method.
+
+MORE VIVA QUESTIONS
+Q: Why choose the highest ratio first rather than highest profit?
+A: Absolute profit ignores how much capacity an item consumes: an item with high profit may also be very heavy. The ratio compares profit per unit of the resource that is constrained, making items comparable.
+
+Q: What happens if two items have the same ratio?
+A: Either item gives the same profit for each unit of capacity, so swapping their order does not change the fractional optimum. The particular item portions selected may differ, but total profit remains equivalent.
+
+Q: What is the optimal result if capacity is 70 for these three items?
+A: Total weight is 10+20+30=60, so all items fit and the correct profit is 60+100+120=280; the remaining 10 units should stay unused. The current implementation mistakenly applies another fraction of the last item when capacity remains, so it overcounts this test.
+
+Q: What is the upper bound on the fractional profit compared with the 0-1 optimum?
+A: The fractional optimum cannot be lower: every feasible 0-1 selection is also allowed by the fractional problem, which has a larger set of choices. It may be strictly higher when the best fractional solution uses part of an item.
+
+DEBUGGING CHECKLIST
+- Print the sorted `(profit, weight, ratio)` tuples to confirm the order.
+- Track remaining capacity after each whole item; it must never become negative.
+- Test both a capacity that cuts an item (the supplied sample) and a capacity larger than total weight to expose the documented edge case.
